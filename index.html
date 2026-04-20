@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4206 | Worlds Houston</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --panel: #0f1218;
+    --border: #1e2530;
+    --accent: #00d4ff;
+    --accent2: #ff6b00;
+    --green: #00ff88;
+    --red: #ff3355;
+    --text: #e8edf5;
+    --dim: #4a5568;
+    --gold: #ffd700;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* ── MENU BUTTON (top-right, crop-friendly) ── */
+  #menu-btn {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    z-index: 1000;
+    transition: border-color .2s;
+  }
+  #menu-btn:hover { border-color: var(--accent); }
+  #menu-btn span { display: block; width: 18px; height: 2px; background: var(--accent); border-radius: 2px; }
+
+  /* ── DRAWER ── */
+  #drawer {
+    position: fixed;
+    top: 0; right: -260px;
+    width: 240px;
+    height: 100%;
+    background: #0d1017;
+    border-left: 1px solid var(--border);
+    z-index: 999;
+    transition: right .3s cubic-bezier(.4,0,.2,1);
+    padding: 60px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #drawer.open { right: 0; }
+
+  .drawer-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    padding: 0 4px 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+  .tab-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,.06); }
+  .tab-btn .tab-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  /* ── PAGES ── */
+  .page {
+    display: none;
+    width: 100vw;
+    height: 100vh;
+    padding: 24px 28px;
+    overflow: hidden;
+    animation: fadeIn .3s ease;
+  }
+  .page.active { display: flex; flex-direction: column; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── SHARED COMPONENTS ── */
+  .page-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--dim);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .page-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border) 0%, transparent 100%);
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .big-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .label { font-size: 11px; letter-spacing: 2px; color: var(--dim); margin-top: 4px; }
+
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+    margin-right: 6px;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .4; }
+  }
+
+  /* ── PAGE 1: CURRENT MATCH ── */
+  #page-current .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    flex: 1;
+  }
+  #page-current .match-number-card {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .vs-block {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .alliance-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .alliance-row.red { background: rgba(255,51,85,.1); border: 1px solid rgba(255,51,85,.3); }
+  .alliance-row.blue { background: rgba(0,212,255,.08); border: 1px solid rgba(0,212,255,.25); }
+  .alliance-row .teams { flex: 1; }
+  .alliance-row .score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .red .score { color: var(--red); }
+  .blue .score { color: var(--accent); }
+  .team-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin-right: 4px;
+  }
+  .team-tag.us { background: var(--gold); color: #000; font-weight: bold; }
+
+  /* ── PAGE 2: RECORD ── */
+  #page-record .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-card .num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 38px;
+    font-weight: 900;
+  }
+  .stat-card.wins .num { color: var(--green); }
+  .stat-card.losses .num { color: var(--red); }
+  .stat-card.ties .num { color: var(--gold); }
+
+  .rp-bar-wrap { margin-top: 6px; }
+  .rp-bar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .rp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 4px;
+    transition: width 1s ease;
+  }
+
+  /* ── PAGE 3: NEXT MATCH BUMPER ── */
+  #page-bumper {
+    align-items: center;
+    justify-content: center;
+  }
+  .bumper-display {
+    text-align: center;
+  }
+  .bumper-swatch {
+    width: 220px;
+    height: 220px;
+    border-radius: 16px;
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    box-shadow: 0 0 60px currentColor;
+    transition: background .5s, color .5s, box-shadow .5s;
+  }
+  .bumper-swatch.red { background: rgba(255,51,85,.15); color: var(--red); border: 3px solid var(--red); }
+  .bumper-swatch.blue { background: rgba(0,212,255,.1); color: var(--accent); border: 3px solid var(--accent); }
+  .bumper-swatch.unknown { background: rgba(100,100,100,.1); color: var(--dim); border: 3px solid var(--dim); }
+
+  /* ── PAGE 4: NEXT 3 MATCHES ── */
+  .match-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .match-card::before { display: none; }
+  .match-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    color: var(--dim);
+    min-width: 80px;
+  }
+  .match-label span {
+    display: block;
+    font-size: 20px;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .alliances-display { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .mini-alliance {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+  .mini-alliance.red { background: rgba(255,51,85,.1); border-left: 3px solid var(--red); }
+  .mini-alliance.blue { background: rgba(0,212,255,.08); border-left: 3px solid var(--accent); }
+  .ds-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,.06);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+
+  /* ── PAGE 5: BRACKET ── */
+  .bracket-wrap {
+    flex: 1;
+    overflow-x: auto;
+    padding-bottom: 10px;
+  }
+  .bracket-grid {
+    display: flex;
+    gap: 0;
+    min-width: 700px;
+    height: 100%;
+    align-items: stretch;
+  }
+  .bracket-round {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .round-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    text-align: center;
+    padding: 8px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .bracket-matches {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-evenly;
+    padding: 0 8px;
+  }
+  .b-match {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 4px 0;
+  }
+  .b-team {
+    padding: 8px 12px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .b-team:last-child { border-bottom: none; }
+  .b-team.red-side { background: rgba(255,51,85,.07); }
+  .b-team.blue-side { background: rgba(0,212,255,.05); }
+  .b-team.winner { opacity: 1; font-weight: bold; }
+  .b-team.loser { opacity: .4; }
+  .b-team .b-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .b-team.red-side .b-score { color: var(--red); }
+  .b-team.blue-side .b-score { color: var(--accent); }
+  .b-team .highlight { color: var(--gold); }
+
+  /* ── LOADING / ERROR ── */
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 16px;
+    color: var(--dim);
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg {
+    background: rgba(255,51,85,.1);
+    border: 1px solid rgba(255,51,85,.3);
+    border-radius: 8px;
+    padding: 14px 18px;
+    color: var(--red);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  .refresh-time {
+    position: fixed;
+    bottom: 10px;
+    left: 14px;
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 1px;
+  }
+
+  /* overlay for drawer backdrop */
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 998;
+  }
+  #overlay.open { display: block; }
+</style>
+</head>
+<body>
+
+<!-- Menu button (top-right, easy to crop out) -->
+<button id="menu-btn" onclick="toggleDrawer()" aria-label="Menu">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- Drawer -->
+<div id="drawer">
+  <div class="drawer-label">4206 · WORLDS HOUSTON</div>
+  <button class="tab-btn active" data-tab="current" onclick="switchTab('current')">
+    <span class="tab-icon">⚡</span> Current Match
+  </button>
+  <button class="tab-btn" data-tab="record" onclick="switchTab('record')">
+    <span class="tab-icon">📊</span> Record & RP
+  </button>
+  <button class="tab-btn" data-tab="bumper" onclick="switchTab('bumper')">
+    <span class="tab-icon">🔴</span> Next Bumper Color
+  </button>
+  <button class="tab-btn" data-tab="schedule" onclick="switchTab('schedule')">
+    <span class="tab-icon">📅</span> Next 3 Matches
+  </button>
+  <button class="tab-btn" data-tab="bracket" onclick="switchTab('bracket')">
+    <span class="tab-icon">🏆</span> Elim Bracket
+  </button>
+</div>
+<div id="overlay" onclick="closeDrawer()"></div>
+
+<!-- ══ PAGE 1: CURRENT MATCH ══ -->
+<div class="page active" id="page-current">
+  <div class="page-title"><span class="status-dot"></span>CURRENT MATCH</div>
+  <div id="current-content" class="loading">
+    <div class="spinner"></div>
+    <span>Fetching live data…</span>
+  </div>
+</div>
+
+<!-- ══ PAGE 2: RECORD & RP ══ -->
+<div class="page" id="page-record">
+  <div class="page-title">RECORD &amp; RANKING POINTS</div>
+  <div id="record-content" class="loading">
+    <div class="spinner"></div>
+    <span>Fetching rankings…</span>
+  </div>
+</div>
+
+<!-- ══ PAGE 3: BUMPER COLOR ══ -->
+<div class="page" id="page-bumper">
+  <div class="page-title" style="position:absolute;top:24px;left:28px;right:60px;">NEXT MATCH BUMPER COLOR</div>
+  <div id="bumper-content" class="loading">
+    <div class="spinner"></div>
+    <span>Fetching next match…</span>
+  </div>
+</div>
+
+<!-- ══ PAGE 4: NEXT 3 MATCHES ══ -->
+<div class="page" id="page-schedule">
+  <div class="page-title">UPCOMING MATCHES</div>
+  <div id="schedule-content" class="loading">
+    <div class="spinner"></div>
+    <span>Fetching schedule…</span>
+  </div>
+</div>
+
+<!-- ══ PAGE 5: BRACKET ══ -->
+<div class="page" id="page-bracket">
+  <div class="page-title">ELIMINATION BRACKET</div>
+  <div id="bracket-content" class="loading">
+    <div class="spinner"></div>
+    <span>Fetching bracket…</span>
+  </div>
+</div>
+
+<div class="refresh-time" id="refresh-time"></div>
+
+<script>
+const TBA_KEY  = '0XbNGhiDP1EkHijk4BifYYDmfZHXetlQXxEVv3Gs3V2aCL03k38XdQJP5CbGCBH7';
+const TEAM     = 'frc4206';
+const TEAM_NUM = '4206';
+// 2025 Houston Worlds event key — update if needed
+const EVENT    = '2025txhou';
+const BASE     = 'https://www.thebluealliance.com/api/v3';
+
+let currentTab = 'current';
+
+// ── URL param tab persistence ──
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('tab')) switchTabSilent(urlParams.get('tab'));
+
+async function tba(path) {
+  const r = await fetch(BASE + path, { headers: { 'X-TBA-Auth-Key': TBA_KEY } });
+  if (!r.ok) throw new Error(`TBA ${r.status}: ${path}`);
+  return r.json();
+}
+
+// ── DRAWER ──
+function toggleDrawer() {
+  document.getElementById('drawer').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// ── TAB SWITCHING ──
+function switchTab(tab) {
+  closeDrawer();
+  switchTabSilent(tab);
+}
+function switchTabSilent(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const page = document.getElementById('page-' + tab);
+  if (page) page.classList.add('active');
+  const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+  if (btn) btn.classList.add('active');
+
+  // Update URL without reload
+  const url = new URL(window.location);
+  url.searchParams.set('tab', tab);
+  window.history.replaceState({}, '', url);
+}
+
+// ── TEAM TAG ──
+function teamTag(num) {
+  const n = String(num).replace('frc','');
+  if (n === TEAM_NUM) return `<span class="team-tag us">${n}</span>`;
+  return `<span class="team-tag">${n}</span>`;
+}
+
+// ── FETCH ALL DATA ──
+async function fetchAll() {
+  document.getElementById('refresh-time').textContent =
+    'Last updated: ' + new Date().toLocaleTimeString();
+  try {
+    const [matches, rankings, teamMatches] = await Promise.all([
+      tba(`/event/${EVENT}/matches`),
+      tba(`/event/${EVENT}/rankings`),
+      tba(`/team/${TEAM}/event/${EVENT}/matches`)
+    ]);
+    renderCurrent(matches, teamMatches);
+    renderRecord(rankings, teamMatches);
+    renderBumper(teamMatches, matches);
+    renderSchedule(teamMatches, matches);
+    renderBracket(matches);
+  } catch(e) {
+    console.error(e);
+    ['current','record','bumper','schedule','bracket'].forEach(id => {
+      const el = document.getElementById(id + '-content');
+      if (el && el.classList.contains('loading')) {
+        el.innerHTML = `<div class="error-msg">⚠ ${e.message}</div>`;
+      }
+    });
+  }
+}
+
+// ── PAGE 1: CURRENT MATCH ──
+function renderCurrent(allMatches, teamMatches) {
+  const el = document.getElementById('current-content');
+
+  // Find latest in-progress or most recently started match for 4206
+  const now = Date.now() / 1000;
+  let match = null;
+
+  // Try to find a match happening right now (actual_time set, no post_result_time yet or very recent)
+  const playing = teamMatches
+    .filter(m => m.actual_time && m.actual_time > 0)
+    .sort((a,b) => b.actual_time - a.actual_time);
+
+  if (playing.length) {
+    const latest = playing[0];
+    if (now - latest.actual_time < 600) match = latest; // within 10 min
+  }
+
+  // Fallback: show most recent played match
+  if (!match && playing.length) match = playing[0];
+
+  // Fallback: next upcoming
+  if (!match) {
+    const upcoming = teamMatches
+      .filter(m => !m.actual_time || m.actual_time === 0)
+      .sort((a,b) => (a.predicted_time||a.time||0) - (b.predicted_time||b.time||0));
+    if (upcoming.length) match = upcoming[0];
+  }
+
+  if (!match) {
+    el.innerHTML = '<div class="loading"><span style="color:var(--dim)">No current match data found.</span></div>';
+    return;
+  }
+
+  const red = match.alliances.red.team_keys.map(t => t.replace('frc',''));
+  const blue = match.alliances.blue.team_keys.map(t => t.replace('frc',''));
+  const redScore = match.alliances.red.score ?? '-';
+  const blueScore = match.alliances.blue.score ?? '-';
+  const isRed = match.alliances.red.team_keys.includes(TEAM);
+  const isBlue = match.alliances.blue.team_keys.includes(TEAM);
+
+  const matchLabel = formatMatchLabel(match);
+  const statusText = match.actual_time ? 'PLAYED' : 'UPCOMING';
+
+  el.className = '';
+  el.innerHTML = `
+    <div class="card match-number-card" style="margin-bottom:14px; display:flex; align-items:center; gap:20px;">
+      <div>
+        <div class="big-num">${matchLabel}</div>
+        <div class="label">${statusText}</div>
+      </div>
+      <div style="flex:1">
+        ${isRed ? '<div style="color:var(--red);font-size:13px;letter-spacing:2px;">◀ WE ARE RED ALLIANCE</div>' : ''}
+        ${isBlue ? '<div style="color:var(--accent);font-size:13px;letter-spacing:2px;">▶ WE ARE BLUE ALLIANCE</div>' : ''}
+      </div>
+    </div>
+    <div class="vs-block">
+      <div class="alliance-row red">
+        <div class="teams">${red.map(t => teamTag(t)).join(' ')}</div>
+        <div class="score">${redScore}</div>
+      </div>
+      <div style="text-align:center;font-size:11px;letter-spacing:3px;color:var(--dim);padding:4px 0;">VS</div>
+      <div class="alliance-row blue">
+        <div class="teams">${blue.map(t => teamTag(t)).join(' ')}</div>
+        <div class="score">${blueScore}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ── PAGE 2: RECORD & RP ──
+function renderRecord(rankings, teamMatches) {
+  const el = document.getElementById('record-content');
+  el.className = '';
+
+  let rank = null, record = null, avgRP = null, rp = null, totalRP = null;
+
+  if (rankings && rankings.rankings) {
+    rank = rankings.rankings.find(r => r.team_key === TEAM);
+    if (rank) {
+      record = rank.record;
+      rp = rank.extra_stats?.[0] ?? null; // Total RP
+      avgRP = rank.sort_orders?.[0] ?? null;
+    }
+  }
+
+  // Fallback: compute from matches
+  if (!record) {
+    let w=0,l=0,t=0;
+    teamMatches.filter(m=>m.winning_alliance).forEach(m=>{
+      const wa = m.winning_alliance;
+      const isRed = m.alliances.red.team_keys.includes(TEAM);
+      if ((wa==='red'&&isRed)||(wa==='blue'&&!isRed)) w++;
+      else if (wa==='') t++;
+      else l++;
+    });
+    record = {wins:w,losses:l,ties:t};
+  }
+
+  const rankNum = rank ? rank.rank : '—';
+  const rankTotal = rankings?.rankings?.length ?? '?';
+
+  el.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card wins">
+        <div class="num">${record.wins}</div>
+        <div class="label">WINS</div>
+      </div>
+      <div class="stat-card losses">
+        <div class="num">${record.losses}</div>
+        <div class="label">LOSSES</div>
+      </div>
+      <div class="stat-card ties">
+        <div class="num">${record.ties}</div>
+        <div class="label">TIES</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:3px;color:var(--dim);margin-bottom:6px;">CURRENT RANK</div>
+          <div style="font-family:'Orbitron',sans-serif;font-size:42px;font-weight:900;color:var(--gold);">#${rankNum}</div>
+          <div style="font-size:11px;color:var(--dim);">of ${rankTotal} teams</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:3px;color:var(--dim);margin-bottom:6px;">AVG RP / MATCH</div>
+          <div style="font-family:'Orbitron',sans-serif;font-size:42px;font-weight:900;color:var(--green);">${avgRP !== null ? avgRP.toFixed(2) : '—'}</div>
+          <div style="font-size:11px;color:var(--dim);">Total RP: ${rp !== null ? rp : '—'}</div>
+        </div>
+      </div>
+    </div>
+    ${rank?.sort_orders ? `
+    <div class="card rp-bar-wrap">
+      <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:3px;color:var(--dim);margin-bottom:10px;">RANKING BREAKDOWN</div>
+      ${rankings.sort_order_info?.map((info, i) => `
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+            <span style="color:var(--dim)">${info.name}</span>
+            <span>${rank.sort_orders[i]?.toFixed(2)??'—'}</span>
+          </div>
+          <div class="rp-bar-track">
+            <div class="rp-bar-fill" style="width:${Math.min(100,(rank.sort_orders[i]||0)/5*100)}%"></div>
+          </div>
+        </div>
+      `).join('')??''}
+    </div>` : ''}
+  `;
+}
+
+// ── PAGE 3: BUMPER COLOR ──
+function renderBumper(teamMatches, allMatches) {
+  const el = document.getElementById('bumper-content');
+  el.className = '';
+
+  const nextMatch = getNextMatch(teamMatches);
+
+  if (!nextMatch) {
+    el.innerHTML = `
+      <div class="bumper-display">
+        <div class="bumper-swatch unknown">?</div>
+        <div style="font-family:'Orbitron',sans-serif;font-size:16px;letter-spacing:3px;color:var(--dim)">NO UPCOMING MATCH</div>
+      </div>`;
+    return;
+  }
+
+  const isRed = nextMatch.alliances.red.team_keys.includes(TEAM);
+  const color = isRed ? 'red' : 'blue';
+  const colorLabel = isRed ? 'RED' : 'BLUE';
+
+  el.innerHTML = `
+    <div class="bumper-display">
+      <div class="bumper-swatch ${color}">${colorLabel}</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:16px;letter-spacing:4px;color:var(--text);margin-bottom:8px;">
+        WEAR ${colorLabel} BUMPERS
+      </div>
+      <div style="font-size:13px;color:var(--dim);">${formatMatchLabel(nextMatch)}</div>
+    </div>
+  `;
+}
+
+// ── PAGE 4: NEXT 3 MATCHES ──
+function renderSchedule(teamMatches, allMatches) {
+  const el = document.getElementById('schedule-content');
+  el.className = '';
+
+  const upcoming = teamMatches
+    .filter(m => !m.winning_alliance && m.comp_level === 'qm')
+    .sort((a,b)=>(a.match_number||0)-(b.match_number||0))
+    .slice(0, 3);
+
+  // Also include playoff
+  const upcomingPlayoff = teamMatches
+    .filter(m => !m.winning_alliance && m.comp_level !== 'qm')
+    .sort((a,b)=>(a.predicted_time||a.time||0)-(b.predicted_time||b.time||0))
+    .slice(0, 3);
+
+  const combined = [...upcoming, ...upcomingPlayoff]
+    .sort((a,b)=>(a.predicted_time||a.time||a.match_number||0)-(b.predicted_time||b.time||b.match_number||0))
+    .slice(0,3);
+
+  if (!combined.length) {
+    el.innerHTML = '<div style="color:var(--dim);font-size:14px;text-align:center;margin-top:40px;">No upcoming matches scheduled.</div>';
+    return;
+  }
+
+  el.innerHTML = combined.map(m => {
+    const red = m.alliances.red.team_keys.map(t => t.replace('frc',''));
+    const blue = m.alliances.blue.team_keys.map(t => t.replace('frc',''));
+    const isRed = m.alliances.red.team_keys.includes(TEAM);
+    const isBlue = m.alliances.blue.team_keys.includes(TEAM);
+
+    const redDS = isRed ? `DS ${m.alliances.red.team_keys.indexOf(TEAM)+1}` : '';
+    const blueDS = isBlue ? `DS ${m.alliances.blue.team_keys.indexOf(TEAM)+1}` : '';
+
+    const timeStr = m.predicted_time
+      ? new Date(m.predicted_time*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+      : '';
+
+    return `
+      <div class="match-card">
+        <div class="match-label">${formatMatchLabel(m)}<span>${timeStr}</span></div>
+        <div class="alliances-display">
+          <div class="mini-alliance red">
+            ${isRed ? `<span class="ds-badge">${redDS}</span>` : ''}
+            <span>${red.map(t=>teamTag(t)).join(' ')}</span>
+            ${isRed ? '' : '<span style="font-size:11px;color:var(--dim);margin-left:auto;">OPPONENT</span>'}
+          </div>
+          <div class="mini-alliance blue">
+            ${isBlue ? `<span class="ds-badge">${blueDS}</span>` : ''}
+            <span>${blue.map(t=>teamTag(t)).join(' ')}</span>
+            ${isBlue ? '' : '<span style="font-size:11px;color:var(--dim);margin-left:auto;">OPPONENT</span>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── PAGE 5: BRACKET ──
+function renderBracket(allMatches) {
+  const el = document.getElementById('bracket-content');
+  el.className = '';
+
+  const playoffMatches = allMatches.filter(m =>
+    ['qf','sf','f'].includes(m.comp_level)
+  );
+
+  if (!playoffMatches.length) {
+    el.innerHTML = `
+      <div style="color:var(--dim);text-align:center;margin-top:60px;">
+        <div style="font-size:40px;margin-bottom:16px;">🏆</div>
+        <div style="letter-spacing:3px;">ELIMINATIONS NOT YET STARTED</div>
+      </div>`;
+    return;
+  }
+
+  const rounds = [
+    { key: 'qf', label: 'QUARTERS', sets: [1,2,3,4] },
+    { key: 'sf', label: 'SEMIS', sets: [1,2] },
+    { key: 'f',  label: 'FINALS', sets: [1] }
+  ];
+
+  el.innerHTML = `<div class="bracket-wrap"><div class="bracket-grid">
+    ${rounds.map(round => {
+      const roundMatches = playoffMatches.filter(m => m.comp_level === round.key);
+      return `
+        <div class="bracket-round">
+          <div class="round-title">${round.label}</div>
+          <div class="bracket-matches">
+            ${round.sets.map(setNum => {
+              const setMatches = roundMatches.filter(m => m.set_number === setNum);
+              const redWins = setMatches.filter(m => m.winning_alliance === 'red').length;
+              const blueWins = setMatches.filter(m => m.winning_alliance === 'blue').length;
+
+              // Get teams from first match of this set
+              const firstMatch = setMatches[0];
+              if (!firstMatch) return `
+                <div class="b-match">
+                  <div class="b-team red-side"><span style="color:var(--dim)">TBD</span><span class="b-score">—</span></div>
+                  <div class="b-team blue-side"><span style="color:var(--dim)">TBD</span><span class="b-score">—</span></div>
+                </div>`;
+
+              const redTeams = firstMatch.alliances.red.team_keys.map(t=>t.replace('frc',''));
+              const blueTeams = firstMatch.alliances.blue.team_keys.map(t=>t.replace('frc',''));
+              const winner = redWins >= 2 ? 'red' : blueWins >= 2 ? 'blue' : null;
+
+              const redHas4206 = firstMatch.alliances.red.team_keys.includes(TEAM);
+              const blueHas4206 = firstMatch.alliances.blue.team_keys.includes(TEAM);
+
+              return `
+                <div class="b-match">
+                  <div class="b-team red-side ${winner==='red'?'winner':winner?'loser':''}">
+                    <span ${redHas4206?'class="highlight"':''}>${redTeams.slice(0,2).join(' · ')}</span>
+                    <span class="b-score">${redWins}</span>
+                  </div>
+                  <div class="b-team blue-side ${winner==='blue'?'winner':winner?'loser':''}">
+                    <span ${blueHas4206?'class="highlight"':''}>${blueTeams.slice(0,2).join(' · ')}</span>
+                    <span class="b-score">${blueWins}</span>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }).join('')}
+  </div></div>`;
+}
+
+// ── HELPERS ──
+function getNextMatch(teamMatches) {
+  return teamMatches
+    .filter(m => !m.winning_alliance || m.winning_alliance === '')
+    .sort((a,b) => (a.predicted_time||a.time||a.match_number||0) - (b.predicted_time||b.time||b.match_number||0))[0] || null;
+}
+
+function formatMatchLabel(m) {
+  const lvl = { qm: 'Q', qf: 'QF', sf: 'SF', f: 'F' };
+  if (m.comp_level === 'qm') return `Q${m.match_number}`;
+  return `${lvl[m.comp_level]||m.comp_level}${m.set_number}-M${m.match_number}`;
+}
+
+// ── INIT & AUTO REFRESH ──
+fetchAll();
+setInterval(fetchAll, 30000); // refresh every 30s
+</script>
+</body>
+</html>

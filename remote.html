@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OBS Remote | 4206</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #080a0e;
+    --panel: #0f1218;
+    --border: #1e2530;
+    --accent: #00d4ff;
+    --green: #00ff88;
+    --red: #ff3355;
+    --gold: #ffd700;
+    --text: #e8edf5;
+    --dim: #4a5568;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    letter-spacing: 5px;
+    color: var(--dim);
+    margin-bottom: 32px;
+    text-align: center;
+  }
+  h1 span { color: var(--accent); }
+
+  .setup-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 20px;
+  }
+
+  .setup-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    margin-bottom: 16px;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--dim); }
+
+  label { display: block; font-size: 11px; color: var(--dim); margin-bottom: 4px; letter-spacing: 1px; }
+
+  .connect-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    padding: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: opacity .2s;
+    font-weight: 700;
+  }
+  .connect-btn:hover { opacity: .85; }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .dot.green { background:var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.red { background:var(--red); }
+  .dot.yellow { background:var(--gold); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+  .scenes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+    margin-top: 8px;
+  }
+
+  .scene-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 20px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: .5;
+  }
+  .scene-btn.ready { pointer-events: auto; opacity: 1; }
+  .scene-btn.ready:hover { border-color: var(--accent); color: var(--text); transform: translateY(-2px); }
+  .scene-btn.active { border-color: var(--green); color: var(--green); background: rgba(0,255,136,.06); }
+  .scene-btn .icon { font-size: 24px; display: block; margin-bottom: 8px; }
+
+  .info-box {
+    background: rgba(0,212,255,.06);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: var(--dim);
+    width: 100%;
+    max-width: 480px;
+    margin-top: 16px;
+    line-height: 1.8;
+  }
+  .info-box a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<h1>OBS REMOTE CONTROL · <span>4206</span></h1>
+
+<div class="setup-card">
+  <div class="setup-title">OBS WEBSOCKET CONNECTION</div>
+  <label>OBS WebSocket URL (public IP or Tailscale)</label>
+  <input id="obs-url" placeholder="ws://YOUR.IP.HERE:4455" value="ws://localhost:4455">
+  <label>Password (if set in OBS)</label>
+  <input id="obs-pass" type="password" placeholder="OBS WebSocket password">
+  <button class="connect-btn" onclick="connectOBS()">CONNECT TO OBS</button>
+  <div class="status-bar" id="status">
+    <div class="dot red"></div>
+    <span>Not connected — enter your OBS WebSocket URL above</span>
+  </div>
+</div>
+
+<div class="scenes-grid" id="scenes-grid">
+  <button class="scene-btn" onclick="switchScene('Current Match')" id="btn-current">
+    <span class="icon">⚡</span>CURRENT MATCH
+  </button>
+  <button class="scene-btn" onclick="switchScene('Record RP')" id="btn-record">
+    <span class="icon">📊</span>RECORD & RP
+  </button>
+  <button class="scene-btn" onclick="switchScene('Bumper Color')" id="btn-bumper">
+    <span class="icon">🔴</span>BUMPER COLOR
+  </button>
+  <button class="scene-btn" onclick="switchScene('Schedule')" id="btn-schedule">
+    <span class="icon">📅</span>NEXT 3 MATCHES
+  </button>
+  <button class="scene-btn" style="grid-column:1/-1" onclick="switchScene('Bracket')" id="btn-bracket">
+    <span class="icon">🏆</span>ELIM BRACKET
+  </button>
+</div>
+
+<div class="info-box">
+  ℹ️ <strong>How this works:</strong><br>
+  OBS → Tools → WebSocket Server Settings → Enable<br>
+  For remote access: open your router's port 4455 (TCP) to OBS PC<br>
+  OR use <a href="https://tailscale.com" target="_blank">Tailscale</a> (free, no port forwarding needed)<br>
+  Then paste your public IP or Tailscale IP in the URL above.
+</div>
+
+<script>
+let ws = null;
+let msgId = 1;
+let pendingRequests = {};
+let currentScene = null;
+let connected = false;
+let password = '';
+
+// OBS WebSocket v5 auth
+async function connectOBS() {
+  const url = document.getElementById('obs-url').value.trim();
+  password = document.getElementById('obs-pass').value;
+  setStatus('yellow', 'Connecting…');
+
+  try {
+    if (ws) ws.close();
+    ws = new WebSocket(url);
+
+    ws.onopen = () => {};
+    ws.onclose = () => {
+      connected = false;
+      setReady(false);
+      setStatus('red', 'Disconnected');
+    };
+    ws.onerror = () => {
+      setStatus('red', 'Connection failed — check URL and that OBS WebSocket is enabled');
+    };
+
+    ws.onmessage = async (e) => {
+      const msg = JSON.parse(e.data);
+      await handleMessage(msg);
+    };
+  } catch(err) {
+    setStatus('red', 'Error: ' + err.message);
+  }
+}
+
+async function handleMessage(msg) {
+  const op = msg.op;
+
+  // Op 0 = Hello
+  if (op === 0) {
+    const hello = msg.d;
+    if (hello.authentication) {
+      // Need to auth
+      const { challenge, salt } = hello.authentication;
+      const pw = password;
+      const secret = await sha256base64(pw + salt);
+      const authStr = await sha256base64(secret + challenge);
+      send(1, { rpcVersion: 1, authentication: authStr, eventSubscriptions: 33 });
+    } else {
+      send(1, { rpcVersion: 1, eventSubscriptions: 33 });
+    }
+  }
+
+  // Op 2 = Identified (connected!)
+  if (op === 2) {
+    connected = true;
+    setReady(true);
+    setStatus('green', 'Connected to OBS ✓');
+    getScenes();
+  }
+
+  // Op 7 = RequestResponse
+  if (op === 7) {
+    const { requestId, responseData } = msg.d;
+    if (pendingRequests[requestId]) {
+      pendingRequests[requestId](responseData);
+      delete pendingRequests[requestId];
+    }
+  }
+
+  // Op 5 = Event
+  if (op === 5) {
+    if (msg.d.eventType === 'CurrentProgramSceneChanged') {
+      currentScene = msg.d.eventData?.sceneName;
+      updateActiveBtn();
+    }
+  }
+}
+
+function send(op, data) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ op, d: data }));
+}
+
+function request(type, data = {}) {
+  return new Promise((resolve) => {
+    const id = String(msgId++);
+    pendingRequests[id] = resolve;
+    send(6, { requestType: type, requestId: id, requestData: data });
+  });
+}
+
+async function getScenes() {
+  const res = await request('GetCurrentProgramScene');
+  currentScene = res?.currentProgramSceneName;
+  updateActiveBtn();
+}
+
+async function switchScene(sceneName) {
+  if (!connected) return;
+  await request('SetCurrentProgramScene', { sceneName });
+  currentScene = sceneName;
+  updateActiveBtn();
+}
+
+function updateActiveBtn() {
+  document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
+  const map = {
+    'Current Match': 'btn-current',
+    'Record RP': 'btn-record',
+    'Bumper Color': 'btn-bumper',
+    'Schedule': 'btn-schedule',
+    'Bracket': 'btn-bracket'
+  };
+  if (map[currentScene]) {
+    document.getElementById(map[currentScene])?.classList.add('active');
+  }
+}
+
+function setReady(ready) {
+  document.querySelectorAll('.scene-btn').forEach(b => {
+    b.classList.toggle('ready', ready);
+  });
+}
+
+function setStatus(color, text) {
+  const bar = document.getElementById('status');
+  bar.innerHTML = `<div class="dot ${color}"></div><span>${text}</span>`;
+}
+
+// SHA-256 base64 for OBS auth
+async function sha256base64(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return btoa(String.fromCharCode(...new Uint8Array(buf)));
+}
+</script>
+</body>
+</html>
